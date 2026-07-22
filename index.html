@@ -1,0 +1,149 @@
+<!-- Khung cảnh báo xuất hiện trước khi chơi -->
+<div id="melt-warning-box">
+  <div class="melt-warning-content">
+    <p class="melt-warning-text">Mọi thứ sẽ tan chảy đấy, bạn có chắc chắn muốn chơi không? 🫠</p>
+    <div class="melt-warning-buttons">
+      <button id="melt-btn-yes" class="melt-btn">Có</button>
+      <button id="melt-btn-no" class="melt-btn">Không</button>
+    </div>
+  </div>
+</div>
+
+<!-- Bộ lọc SVG tạo hiệu ứng méo mó chất lỏng -->
+<svg style="position: fixed; width: 0; height: 0;">
+  <defs>
+    <filter id="melt-filter">
+      <feTurbulence type="fractalNoise" baseFrequency="0.01 0.05" numOctaves="2" result="noise" />
+      <feDisplacementMap in="SourceGraphic" in2="noise" scale="0" xChannelSelector="R" yChannelSelector="G" id="melt-displacement" />
+    </filter>
+  </defs>
+</svg>
+
+<style>
+/* Giao diện khung cảnh báo */
+#melt-warning-box {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(0, 0, 0, 0.7); /* Làm tối nền phía sau */
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 999999; /* Luôn nằm trên cùng */
+  font-family: sans-serif;
+}
+.melt-warning-content {
+  background: #fff;
+  padding: 30px;
+  border-radius: 12px;
+  text-align: center;
+  box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+  max-width: 400px;
+  width: 90%;
+}
+.melt-warning-text {
+  font-size: 18px;
+  color: #333;
+  margin-bottom: 25px;
+  font-weight: bold;
+  line-height: 1.5;
+}
+.melt-warning-buttons {
+  display: flex;
+  justify-content: center;
+  gap: 20px;
+}
+.melt-btn {
+  padding: 10px 25px;
+  font-size: 16px;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: background 0.2s;
+  font-weight: bold;
+}
+#melt-btn-yes {
+  background: #ff4757;
+  color: white;
+}
+#melt-btn-yes:hover {
+  background: #ff6b81;
+}
+#melt-btn-no {
+  background: #ced4da;
+  color: #333;
+}
+#melt-btn-no:hover {
+  background: #e2e6ea;
+}
+
+/* CSS kiểm soát hiệu ứng chảy (Chỉ kích hoạt khi thêm class .is-melting) */
+body.is-melting {
+  filter: url(#melt-filter);
+  transition: opacity 180s linear;
+  opacity: 0;
+}
+.melting-element {
+  transition: transform 180s linear, filter 180s linear;
+  transform-origin: top center;
+}
+</style>
+
+<script>
+window.addEventListener('DOMContentLoaded', () => {
+  const warningBox = document.getElementById('melt-warning-box');
+  const btnYes = document.getElementById('melt-btn-yes');
+  const btnNo = document.getElementById('melt-btn-no');
+  const displacementMap = document.getElementById('melt-displacement');
+  
+  const duration = 180000; // 3 phút
+  let startTime;
+  let targets = [];
+
+  // Hành động khi ấn KHÔNG
+  btnNo.addEventListener('click', () => {
+    warningBox.style.display = 'none'; // Ẩn khung cảnh báo, trang web hoạt động bình thường
+  });
+
+  // Hành động khi ấn CÓ
+  btnYes.addEventListener('click', () => {
+    warningBox.style.display = 'none'; // Ẩn khung cảnh báo
+    document.body.classList.add('is-melting'); // Kích hoạt hiệu ứng mờ dần trên body
+    
+    // Gắn hiệu ứng chảy cho toàn bộ phần tử chữ, nút, ảnh đang có trên trang
+    targets = document.querySelectorAll('button, a, p, h1, h2, h3, span, img, input, div:not(#melt-warning-box):not(.melt-warning-content)');
+    targets.forEach(el => el.classList.add('melting-element'));
+    
+    startTime = Date.now();
+    requestAnimationFrame(animateMelt); // Bắt đầu tan chảy
+  });
+
+  function animateMelt() {
+    const elapsed = Date.now() - startTime;
+    const progress = Math.min(elapsed / duration, 1);
+
+    // Méo mó tăng dần
+    const currentScale = progress * 150;
+    displacementMap.setAttribute('scale', currentScale);
+
+    // Rơi xuống và nhòe dần
+    const currentY = progress * 300;
+    const currentBlur = progress * 8;
+    
+    targets.forEach(el => {
+      if(el) {
+        el.style.transform = `translateY(${currentY}px) scaleY(${1 + progress * 0.5})`;
+        el.style.filter = `blur(${currentBlur}px)`;
+      }
+    });
+
+    if (progress < 1) {
+      requestAnimationFrame(animateMelt);
+    } else {
+      document.body.style.display = 'none';
+    }
+  }
+});
+</script>
